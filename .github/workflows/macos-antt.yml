@@ -35,6 +35,19 @@ jobs:
           bash rattle/reference/stage0/stage0.sh --unproved --mir-only "$RUNNER_TEMP/crates"
           test -s "$WORK/src/Whole.antt"
           test ! -e rattle/build/x86-model
+          cp ports/macos/Scalar.antt "$WORK/src/Scalar.antt"
+          status=$("$ANTT" nf --whole "$WORK/src/Scalar.antt" status)
+          case "$status" in
+            'some 7'|'some (7)') ;;
+            *) printf 'Unexpected scalar projection: %s\n' "$status" >&2; exit 1 ;;
+          esac
+          value=$(printf '%s\n' "$status" | tr -cd '0-9')
+          printf 'int main(void) { return %s; }\n' "$value" |
+            clang -arch arm64 -x c - -o "$WORK/scalar"
+          file -b "$WORK/scalar" | grep -F 'Mach-O 64-bit executable arm64'
+          code=0
+          "$WORK/scalar" || code=$?
+          test "$code" -eq 7
       - uses: actions/upload-artifact@v4
         with:
           name: antt-macos-arm64
