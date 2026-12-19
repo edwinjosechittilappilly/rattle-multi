@@ -25,7 +25,7 @@ jobs:
         run: |
           brew install bash coreutils findutils gawk gnu-sed
           prefix=$(brew --prefix)
-          export PATH="$prefix/bin:$prefix/opt/coreutils/libexec/gnubin:$prefix/opt/findutils/libexec/gnubin:$prefix/opt/gnu-sed/libexec/gnubin:$PATH"
+          export PATH="$prefix/bin:$prefix/opt/coreutils/libexec/gnubin:$prefix/opt/findutils/libexec/gnubin:$prefix/opt/gnu-sed/libexec/gnubin:$prefix/opt/gawk/libexec/gnubin:$PATH"
           export ANTT="$PWD/antt/target/release/antt"
           export JOBS=2 JOB_MEMORY=4
           printf '%s\n' \
