@@ -1,0 +1,27 @@
+name: macOS AnTT bootstrap
+
+on:
+  push:
+    branches: [port/macos-arm64]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  bootstrap:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build native AnTT
+        working-directory: antt
+        run: |
+          test "$(uname -m)" = arm64
+          cargo build --locked --release -p antt
+          file -b target/release/antt | grep -F 'Mach-O 64-bit executable arm64'
+          target/release/antt --help
+      - uses: actions/upload-artifact@v4
+        with:
+          name: antt-macos-arm64
+          path: antt/target/release/antt
+          if-no-files-found: error

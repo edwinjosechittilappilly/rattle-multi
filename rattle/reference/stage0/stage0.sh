@@ -18,8 +18,20 @@ if [ "${1:-}" != --unproved ]; then
 fi
 shift
 
-here=$(dirname "$(realpath "$0")") manifest=$(realpath "$1") output=$(realpath "$2")
-rm -f "$output"
+here=$(dirname "$(realpath "$0")")
+mir_only=false
+if [ "${1:-}" = --mir-only ]; then
+  mir_only=true
+  shift
+  if [ "$#" -ne 1 ] || [ -z "${WORK:-}" ]; then
+    echo "usage: WORK=DIR $0 --unproved --mir-only CRATES" >&2
+    exit 2
+  fi
+  manifest=$(realpath "$1")
+else
+  manifest=$(realpath "$1") output=$(realpath "$2")
+  rm -f "$output"
+fi
 for list in ${SKIPPED:-} ${UNCOMPILED:-}; do [ -f "$list" ] || { echo "error: there is no file $list" >&2; exit 2; }; done
 "$here/../mounts/generate.sh" --check
 "$here/../../bootstrap/mounts/generate.sh"
@@ -34,8 +46,10 @@ export imports=$here/imports
 source "$here/../../bootstrap/modules.sh"
 
 # The backend's proof comes first, so that a broken one doesn't wait for the front end.
-"$ANTT" check --step-limit 400000000000 --memory-limit 256GiB "$here/../../bootstrap/proof/src/Theorem.antt" > proof.log 2>&1 ||
-  { cat proof.log >&2; exit 1; }
+if ! "$mir_only"; then
+  "$ANTT" check --step-limit 400000000000 --memory-limit 256GiB "$here/../../bootstrap/proof/src/Theorem.antt" > proof.log 2>&1 ||
+    { cat proof.log >&2; exit 1; }
+fi
 
 # Writes "104 ∷ 105 ∷" as 'text "hi" ++', which antt checks and loads several times faster.
 with_strings() {
@@ -192,6 +206,13 @@ echo "program_of $limits BuiltIn Definers $(cat Main) (λ id. $(search 0 $((${#c
 # The program has every static, even one that only uncompiled code names. The backend wants their ids out of order.
 { grep -oh 'of_static record {id = [0-9]*' src/Mir*.antt || [ $? = 1 ]; } |
   awk '{ print NR * 7919 % 10007, $NF }' | sort -n | cut -d' ' -f2 > statics
+
+# A native backend can consume Whole and its imported batches without running
+# the Linux assembler. Keep the skipped-item report with those files.
+if "$mir_only"; then
+  printf 'Unproved MIR: %s/src/Whole.antt\n' "$PWD"
+  exit 0
+fi
 
 "$here/../../bootstrap/assemble.sh" made
 
