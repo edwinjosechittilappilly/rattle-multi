@@ -42,3 +42,23 @@ jobs:
           name: antt-macos-arm64
           path: antt/target/release/antt
           if-no-files-found: error
+  linux-regression:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build AnTT
+        working-directory: antt
+        run: cargo build --locked --release -p antt
+      - name: Compile and run scalar with the Linux backend
+        run: |
+          test "$(uname -m)" = x86_64
+          export ANTT="$PWD/antt/target/release/antt"
+          export JOBS=2 JOB_MEMORY=4
+          printf '%s\n' \
+            "core $PWD/rattle/library/core/src/lib.rt" \
+            "scalar $PWD/ports/macos/scalar/main.rt" > "$RUNNER_TEMP/crates"
+          bash rattle/reference/stage0/stage0.sh --unproved "$RUNNER_TEMP/crates" "$RUNNER_TEMP/scalar"
+          file -b "$RUNNER_TEMP/scalar" | grep -E '^ELF 64-bit.*x86-64'
+          code=0
+          "$RUNNER_TEMP/scalar" || code=$?
+          test "$code" -eq 7
