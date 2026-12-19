@@ -5,7 +5,7 @@ use Rattle.syntax.types as K
 from RattleIeee.Float use binary32, binary64
 use RattleLanguage.Syntax as M
 use RattleLanguage.Types as C
-from RattleMini.Source use Source
+from RattleLanguage.Source use Source
 from RattleReference.Encoding.BuiltIn use Definition
 from RattleReference.Names.Items use Items, no_item, no_items
 from RattleReference.Prelude use List, [], false, none, some, text, true, ℕ, ◌++◌, ◌<◌, ◌∷◌

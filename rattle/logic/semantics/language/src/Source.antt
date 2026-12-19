@@ -1,0 +1,13 @@
+-- Copyright 2026 Anthropic PBC
+-- SPDX-License-Identifier: Apache-2.0
+
+from RattleLanguage.Syntax use Function, FunctionId, Static, StaticId
+from RattleLanguage.Types use Declarations
+from std.Option use Option
+
+-- A program as the frontend gives it, before a backend selects its statics.
+pub record Source : Type 0 where
+  pub declarations : Declarations
+  pub functions : FunctionId → Option Function
+  pub statics : StaticId → Option Static
+  pub main : FunctionId

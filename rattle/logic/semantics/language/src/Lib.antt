@@ -4,6 +4,7 @@
 -- MIR's syntax, its values, and how they are laid out as bytes.
 
 pub mod Syntax
+pub mod Source
 pub mod Target
 pub mod Types
 pub mod Value

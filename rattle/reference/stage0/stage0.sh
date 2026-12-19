@@ -37,13 +37,12 @@ for list in ${SKIPPED:-} ${UNCOMPILED:-}; do [ -f "$list" ] || { echo "error: th
 backend_mounts=
 if ! "$mir_only"; then
   "$BASH" "$here/../../bootstrap/mounts/generate.sh"
-  backend_mounts=$(for it in link linux object; do printf '"Rattle.%s": "%s",' "$it" "$here/../../build/mounts/$it"; done)
+  backend_mounts="\"RattleMini\": \"$here/../../bootstrap/backend\", \"RattleMiniProof\": \"$here/../../bootstrap/proof\", $(for it in link linux object; do printf '"Rattle.%s": "%s",' "$it" "$here/../../build/mounts/$it"; done)"
 fi
 mkdir -p "${WORK:=$(mktemp -d)}/src" && cd "$WORK"
 
 sed "s|: \"\\([.m]\\)|: \"$here/../\\1|; s|\"RattleReference\"|\"Build\"|
   s|\"mounts\": {|& \"RattleReference\": \"$here/..\", \"RattleStage0\": \"$here\",\
- \"RattleMini\": \"$here/../../bootstrap/backend\", \"RattleMiniProof\": \"$here/../../bootstrap/proof\",\
  $backend_mounts|" "$here/../antt-project.json" > antt-project.json
 touch src/Lib.antt
 export imports=$here/imports
@@ -83,14 +82,18 @@ step() {
     if [[ $2 =~ ^(Parsed|Part|Named)$ ]]; then with_strings; else cat; fi | define "$1" "$2"
 }
 
-bytes() { echo "joined [ $(od -An -v -tu1 -w64 | sed -E 's/ +/, /g; s/^,(.*)/[\1 ],/') ]"; }
+bytes() { echo "joined [ $(od -An -v -tu1 | sed -E 's/ +/, /g; s/^,(.*)/[\1 ],/') ]"; }
 
 texts() { for word; do printf 'text "%s" ∷ ' "$word"; done; echo '[]'; }
 
 # pieces NAME ROOT: lists a crate's files, each with its module's path. A huge line is cut between constants.
 pieces() {
   local root file count=0
-  root=$(cd "$(dirname "$manifest")" && realpath -e --no-symlinks "$2")
+  if "$mir_only" && [ "$(uname -s)" = Darwin ]; then
+    root=$(cd "$(dirname "$manifest")" && realpath "$2")
+  else
+    root=$(cd "$(dirname "$manifest")" && realpath -e --no-symlinks "$2")
+  fi
   find "${root%/*}" -name '*.rt' -printf '%P\n' | sort | while read -r file; do
     [ "$file" = "${root##*/}" ] && module= || module=${file%.rt}
     awk -v stem="pieces/$1.$((count += 1))." -v module="${module//\// }" '

@@ -7,7 +7,7 @@ from Rattle.syntax.specs.Ast use Ast
 from RattleLanguage.Limits use CompilationConfig
 use RattleLanguage.Syntax as Mir
 from RattleLanguage.Target use x86_64
-from RattleMini.Source use Source
+from RattleLanguage.Source use Source
 from RattleReference.Encoding.BuiltIn use
     Definition, built_ins_at, of_code, of_impl, of_static, of_thread_local, of_type
 from RattleReference.Macros.Expansion use derive_input, static_input
