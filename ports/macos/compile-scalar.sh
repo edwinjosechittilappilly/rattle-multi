@@ -16,6 +16,7 @@ work=$(mktemp -d)
 trap 'rm -rf -- "$work"' EXIT
 WORK=$work bash "$here/../../rattle/reference/stage0/stage0.sh" --unproved --mir-only "$1"
 cp "$here/Scalar.antt" "$work/src/Scalar.antt"
+printf '%s\n' 'pub mod Scalar' >> "$work/src/Lib.antt"
 value=$("${ANTT:-antt}" nf --whole "$work/src/Scalar.antt" status)
 plain='^some ([0-9]{1,3})$'
 wrapped='^some \(([0-9]{1,3})\)$'

@@ -4,7 +4,7 @@ from Build.Whole use value as source
 from Prim.Native.Nat use ℕ, suc, zero
 use RattleLanguage.Syntax as M
 from native.Bool use eqb, ltb
-from std.Bool use if◌then◌else◌
+from RattleReference.Prelude use if◌then◌else◌
 from std.List use List, [], ◌∷◌
 from std.Option use Option, none, some
 
@@ -21,15 +21,19 @@ operand locals (M.copy i) = lookup locals i
 operand _ (M.constant (M.int M.u8) bits) = if ltb bits 256 then some bits else none
 operand _ _ = none
 
-abbrev execute : ℕ → Locals → M.Body → Option ℕ
+abbrev execute : ℕ → Locals → List M.Body → Option ℕ
 execute zero _ _ = none
-execute (suc fuel) locals (M.seq (M.return value) _) = operand locals value
-execute (suc fuel) locals (M.seq (M.assign i (M.operand value)) rest) =
-  elim (operand locals value) [ some bits ↦ execute fuel ((i, bits) ∷ locals) rest | none ↦ none ]
-execute (suc fuel) locals (M.seq (M.call i (M.function id []) []) rest) =
+execute (suc fuel) locals (M.skip ∷ next) = execute fuel locals next
+execute (suc fuel) locals (M.seq (M.block body) rest ∷ next) =
+  execute fuel locals (body ∷ rest ∷ next)
+execute (suc fuel) locals (M.seq (M.return value) _ ∷ _) = operand locals value
+execute (suc fuel) locals (M.seq (M.assign i (M.operand value)) rest ∷ next) =
+  elim (operand locals value) [
+    some bits ↦ execute fuel ((i, bits) ∷ locals) (rest ∷ next) | none ↦ none ]
+execute (suc fuel) locals (M.seq (M.call i (M.function id []) []) rest ∷ next) =
   elim (source.functions id) [
-    | some f ↦ elim (execute fuel [] f.body) [
-        | some bits ↦ execute fuel ((i, bits) ∷ locals) rest
+    | some f ↦ elim (execute fuel [] (f.body ∷ [])) [
+        | some bits ↦ execute fuel ((i, bits) ∷ locals) (rest ∷ next)
         | none ↦ none
       ]
     | none ↦ none
@@ -37,4 +41,4 @@ execute (suc fuel) locals (M.seq (M.call i (M.function id []) []) rest) =
 execute _ _ _ = none
 
 abbrev pub status : Option ℕ
-status = elim (source.functions source.main) [ some f ↦ execute 1024 [] f.body | none ↦ none ]
+status = elim (source.functions source.main) [ some f ↦ execute 1024 [] (f.body ∷ []) | none ↦ none ]
