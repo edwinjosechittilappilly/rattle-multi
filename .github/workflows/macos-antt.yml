@@ -20,6 +20,21 @@ jobs:
           cargo build --locked --release -p antt
           file -b target/release/antt | grep -F 'Mach-O 64-bit executable arm64'
           target/release/antt --help
+      - name: Emit scalar MIR without Linux backend mounts
+        shell: bash
+        run: |
+          brew install bash coreutils findutils gawk gnu-sed
+          prefix=$(brew --prefix)
+          export PATH="$prefix/bin:$prefix/opt/coreutils/libexec/gnubin:$prefix/opt/findutils/libexec/gnubin:$prefix/opt/gnu-sed/libexec/gnubin:$PATH"
+          export ANTT="$PWD/antt/target/release/antt"
+          export WORK="$RUNNER_TEMP/rattle-mir"
+          export JOBS=2 JOB_MEMORY=4
+          printf '%s\n' \
+            "core $PWD/rattle/library/core/src/lib.rt" \
+            "scalar $PWD/ports/macos/scalar/main.rt" > "$RUNNER_TEMP/crates"
+          bash rattle/reference/stage0/stage0.sh --unproved --mir-only "$RUNNER_TEMP/crates"
+          test -s "$WORK/src/Whole.antt"
+          test ! -e rattle/build/x86-model
       - uses: actions/upload-artifact@v4
         with:
           name: antt-macos-arm64

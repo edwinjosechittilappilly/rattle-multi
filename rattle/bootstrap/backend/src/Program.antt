@@ -8,11 +8,12 @@ from Rattle.object.specs.Object use Definition
 from Rattle.object.specs.Types.Contents use Contents
 from Rattle.object.types use contents-Contents as Kinds, symbol-Symbol as Symbol
 from RattleBehavior.Budget use RuntimeConfig
-from RattleDenotation.Program use Program
+from RattleDenotation.Program use Program, no_foreign_code
 from RattleLanguage.Options use all, bind, is_some, only_if
 from RattleLanguage.Syntax use Function, Static, StaticId, Ty, u8
 from RattleLanguage.Types use Declarations, same_type, scalar
 from RattleLanguage.Value use Callee
+from RattleLinux.SystemCalls use linux_calls
 from RattleMini.Chunks use contents_of
 from RattleMini.Code use Code, bytes_of, is_valid
 from RattleMini.Control use compiled, or_stub
@@ -22,7 +23,7 @@ from RattleMini.Item use
 use RattleMini.Linker
 from RattleMini.Linker.Directory use Hints, places
 from RattleMini.Runtime use reserve, runtime_definitions, table_space
-from RattleMini.Source use Source, program_with
+from RattleMini.Source use Source
 from native.Bool use eqb, ltb
 from native.List use length
 from std.Bool use Bool, false, not, true, ◌&&◌, ◌||◌
@@ -105,7 +106,13 @@ mod _ (source : Source) where
 -- `ids` lists the program's statics.
 mod _ (source : Source) (ids : List StaticId) where
   abbrev pub program_of : Program
-  program_of = program_with source (statics_with source ids)
+  program_of = record {
+    declarations = source.declarations;
+    functions = source.functions;
+    statics = statics_with source ids;
+    system_calls = linux_calls;
+    foreign = no_foreign_code;
+  }
 
   mod _ (known : Places) where
     unfoldable pub code_for : Item → (offset : ℕ) → Option Code
