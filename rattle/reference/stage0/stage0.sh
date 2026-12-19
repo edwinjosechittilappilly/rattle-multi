@@ -33,10 +33,10 @@ else
   rm -f "$output"
 fi
 for list in ${SKIPPED:-} ${UNCOMPILED:-}; do [ -f "$list" ] || { echo "error: there is no file $list" >&2; exit 2; }; done
-"$here/../mounts/generate.sh" --check
+"$BASH" "$here/../mounts/generate.sh" --check
 backend_mounts=
 if ! "$mir_only"; then
-  "$here/../../bootstrap/mounts/generate.sh"
+  "$BASH" "$here/../../bootstrap/mounts/generate.sh"
   backend_mounts=$(for it in link linux object; do printf '"Rattle.%s": "%s",' "$it" "$here/../../build/mounts/$it"; done)
 fi
 mkdir -p "${WORK:=$(mktemp -d)}/src" && cd "$WORK"
